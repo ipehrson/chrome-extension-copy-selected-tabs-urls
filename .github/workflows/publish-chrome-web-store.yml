@@ -1,0 +1,62 @@
+name: Publish to Chrome Web Store
+
+# Builds dist/*.zip (npm run package) and uploads + publishes to the store.
+#
+# Required repo secrets (Settings → Secrets and variables → Actions):
+#   CHROME_EXTENSION_ID   — e.g. eoibojgifhgghnidcpapddnfbpgbdnkd
+#   CHROME_CLIENT_ID      — Google Cloud OAuth (Desktop app)
+#   CHROME_CLIENT_SECRET
+#   CHROME_REFRESH_TOKEN  — from: npx chrome-webstore-upload-keys
+#
+# Release: bump manifest.json version, commit, then:
+#   git tag v1.1.1 && git push origin v1.1.1
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chrome-web-store-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Package extension
+        run: npm run package
+
+      - name: Upload and publish
+        env:
+          EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+        run: |
+          set -euo pipefail
+          for var in EXTENSION_ID CLIENT_ID CLIENT_SECRET REFRESH_TOKEN; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing GitHub secret for $var (see CHROME_* names in workflow header)."
+              exit 1
+            fi
+          done
+          VERSION="$(node -p "require('./manifest.json').version")"
+          ZIP="dist/copy-selected-tabs-urls-${VERSION}.zip"
+          if [ ! -f "$ZIP" ]; then
+            echo "::error::Expected package at $ZIP"
+            exit 1
+          fi
+          npx chrome-webstore-upload-cli@3 --source "$ZIP"
