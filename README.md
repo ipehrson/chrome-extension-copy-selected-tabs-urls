@@ -175,3 +175,20 @@ chrome-extension-copy-selected-tabs-urls/
 - Chrome (version 88+)
 - Microsoft Edge (Chromium-based)
 - Other Chromium-based browsers that support Manifest V3
+
+## Releasing to the Chrome Web Store
+
+1. Bump `"version"` in `manifest.json` and commit.
+2. Push a version tag: `git tag v1.1.0 && git push origin v1.1.0` (tag must match the manifest version with a `v` prefix).
+3. GitHub Actions packages the extension and publishes via the Chrome Web Store API.
+
+**One-time:** add these secrets under the repo’s **Settings → Secrets and variables → Actions**:
+
+| Secret | Value |
+| --- | --- |
+| `CHROME_EXTENSION_ID` | Store item ID (`eoibojgifhgghnidcpapddnfbpgbdnkd` for this extension) |
+| `CHROME_CLIENT_ID` | Google Cloud OAuth client (Desktop app) |
+| `CHROME_CLIENT_SECRET` | Same OAuth client |
+| `CHROME_REFRESH_TOKEN` | Run `npx chrome-webstore-upload-keys` once; sign in as the Google account that owns the listing |
+
+Local package only (no upload): `npm run package` → `dist/copy-selected-tabs-urls-<version>.zip`.
