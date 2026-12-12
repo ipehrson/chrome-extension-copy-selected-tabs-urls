@@ -178,9 +178,23 @@ chrome-extension-copy-selected-tabs-urls/
 
 ## Releasing to the Chrome Web Store
 
-1. Bump `"version"` in `manifest.json` and commit.
-2. Push a version tag: `git tag v1.1.0 && git push origin v1.1.0` (tag must match the manifest version with a `v` prefix).
-3. GitHub Actions packages the extension and publishes via the Chrome Web Store API.
+### When the publish workflow runs
+
+**Pushing to `main` does not publish.** The Chrome Web Store upload only runs when:
+
+1. **You push a version tag** whose name is `v` plus the manifest version (manifest `1.1.1` → tag `v1.1.1`):
+
+   ```bash
+   git tag v1.1.1 && git push origin v1.1.1
+   ```
+
+2. **You run it manually** — repo **Actions** → **Publish to Chrome Web Store** → **Run workflow**.
+
+### Release steps
+
+1. Bump `"version"` in `manifest.json` (and `package.json`) and commit to `main`.
+2. Push the matching tag (see above) or use **Run workflow**.
+3. Watch the Action; after Google approves the submission, store installs update on their usual schedule.
 
 **One-time:** add these secrets under the repo’s **Settings → Secrets and variables → Actions**:
 
